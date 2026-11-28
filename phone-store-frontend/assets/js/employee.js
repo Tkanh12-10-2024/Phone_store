@@ -3,6 +3,9 @@ let employeesCache = [];
 
 // Tải danh sách nhân viên khi trang vừa load xong
 document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('showInactiveEmployees').addEventListener('change', () => {
+        renderEmployeeTable(employeesCache);
+    });
     loadEmployees();
 });
 
@@ -64,12 +67,20 @@ async function loadEmployees() {
 
 function renderEmployeeTable(employees) {
     const tbody = document.getElementById('employeeTableBody');
-    if (!employees || employees.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400 font-medium">Chưa có bản ghi nhân viên nào trong CSDL</td></tr>`;
+    const showInactive = document.getElementById('showInactiveEmployees').checked;
+    const visibleEmployees = showInactive
+        ? employees
+        : employees.filter(isEmployeeActive);
+
+    if (visibleEmployees.length === 0) {
+        const message = employees.length === 0
+            ? 'Chưa có bản ghi nhân viên nào trong CSDL'
+            : 'Không có nhân viên đang hoạt động. Bật tùy chọn để xem nhân viên đã nghỉ hoặc bị khóa.';
+        tbody.innerHTML = `<tr><td colspan="3" class="py-6 text-center text-slate-400 font-medium">${message}</td></tr>`;
         return;
     }
 
-    tbody.innerHTML = employees.map((emp, index) => `
+    tbody.innerHTML = visibleEmployees.map((emp, index) => `
         <tr class="hover:bg-slate-50 transition">
             <td class="py-3 px-5 text-center text-slate-400 font-mono">${index + 1}</td>
             <td class="py-3 px-5 font-semibold text-slate-800">${escapeHtml(emp.fullName || '--')}</td>
@@ -109,7 +120,14 @@ async function viewEmployeeDetail(id) {
     }
 
     const active = isEmployeeActive(emp);
-    const roleText = emp.role === 'QUAN_LY' ? 'Quản lý (Manager)' : (emp.role || 'NHAN_VIEN');
+    const roleLabels = {
+        ADMIN: 'Quản trị viên',
+        QUAN_LY: 'Quản lý (Manager)',
+        NHAN_VIEN: 'Nhân viên Bán hàng',
+        NHAN_VIEN_KHO: 'Nhân viên Kho',
+        KY_THUAT_VIEN: 'Kỹ thuật viên'
+    };
+    const roleText = roleLabels[emp.role] || emp.role || 'NHAN_VIEN';
 
     document.getElementById('detailId').textContent = emp.id || '--';
     document.getElementById('detailFullName').textContent = emp.fullName || '--';
@@ -118,7 +136,7 @@ async function viewEmployeeDetail(id) {
 
     const roleBadge = document.getElementById('detailRole');
     roleBadge.textContent = roleText;
-    roleBadge.className = emp.role === 'QUAN_LY'
+    roleBadge.className = ['ADMIN', 'QUAN_LY'].includes(emp.role)
         ? 'px-2.5 py-0.5 rounded-md font-semibold bg-purple-50 text-purple-700 border border-purple-200'
         : 'px-2.5 py-0.5 rounded-md font-semibold bg-blue-50 text-blue-700 border border-blue-200';
 
@@ -246,24 +264,25 @@ async function handleSaveEmployee(event) {
             body: JSON.stringify(payload)
         });
 
-        if (response.ok) {
-            closeModal();
-            document.getElementById('employeeForm').reset();
-            loadEmployees();
-        } else {
-            alert(isEdit
-                ? 'Cập nhật thông tin nhân viên thất bại! Vui lòng kiểm tra lại dữ liệu.'
-                : 'Thêm nhân viên thất bại! Mã nhân viên hoặc tên đăng nhập có thể đã bị trùng.');
+        const result = await response.json();
+        if (!response.ok) {
+            throw new Error(result.message || (isEdit
+                ? 'Cập nhật thông tin nhân viên thất bại.'
+                : 'Thêm nhân viên thất bại.'));
         }
+
+        closeModal();
+        document.getElementById('employeeForm').reset();
+        await loadEmployees();
     } catch (error) {
         console.error("Lỗi:", error);
-        alert('Không thể kết nối đến máy chủ.');
+        alert(error.message || 'Không thể kết nối đến máy chủ.');
     }
 }
 
 // Xử lý Xóa nhân viên
 async function deleteEmployee(id) {
-    if (!confirm(`Bạn có chắc chắn muốn xóa tài khoản nhân viên [${id}] này khỏi CSDL không?`)) return;
+    if (!confirm(`Bạn có chắc muốn khóa và ẩn nhân viên [${id}] khỏi danh sách đang hoạt động không? Dữ liệu lịch sử vẫn được giữ.`)) return;
 
     try {
         const response = await fetch(`${API_BASE_URL}/${id}`, {
@@ -271,7 +290,7 @@ async function deleteEmployee(id) {
         });
 
         if (response.ok) {
-            loadEmployees();
+            await loadEmployees();
         } else {
             alert('Xóa nhân viên thất bại!');
         }

@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS nhan_vien (
     ngay_vao_lam DATE NOT NULL DEFAULT CURRENT_DATE,
     luong_co_ban DECIMAL(12,2) DEFAULT 0,
     trang_thai VARCHAR(30) NOT NULL DEFAULT 'Dang_lam_viec',
-    mat_khau VARCHAR(255) DEFAULT '123456',
-    ten_dang_nhap VARCHAR(50)
+    mat_khau VARCHAR(255) NOT NULL,
+    ten_dang_nhap VARCHAR(50) NOT NULL
     );
 
 CREATE TABLE IF NOT EXISTS tai_khoan (
@@ -301,7 +301,8 @@ MERGE INTO vai_tro (ma_vai_tro, ten_vai_tro, mo_ta) KEY(ma_vai_tro) VALUES
     (1, 'Admin', 'Quản trị hệ thống'),
     (2, 'Quản lý', 'Quản lý cửa hàng & khuyến mãi & báo cáo'),
     (3, 'Nhân viên bán hàng', 'Thu ngân & POS'),
-    (4, 'Nhân viên kho', 'Quản lý nhập kho & kiểm kê');
+    (4, 'Nhân viên kho', 'Quản lý nhập kho & kiểm kê'),
+    (5, 'Kỹ thuật viên', 'Tiếp nhận và xử lý bảo hành');
 
 MERGE INTO nhan_vien (ma_nhan_vien, ho_ten, gioi_tinh, so_dien_thoai, email, chuc_vu, luong_co_ban, trang_thai, ten_dang_nhap, mat_khau) KEY(ma_nhan_vien) VALUES
     ('NV001', 'Hoàng Mạnh Hà', 'Nam', '0901234567', 'admin@cuahangdienthoai.vn', 'Quản lý', 25000000, 'Dang_lam_viec', 'admin', '123456'),

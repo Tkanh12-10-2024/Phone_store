@@ -134,4 +134,31 @@ class EmployeeAccountIntegrationTests {
                                 """))
                 .andExpect(status().isBadRequest());
     }
+
+    @Test
+    void employeeRolesMapToValuesAcceptedByTheEditForm() throws Exception {
+        JsonNode admin = objectMapper.readTree(mockMvc.perform(get("/api/employees/NV001"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertEquals("ADMIN", admin.get("role").asText());
+
+        JsonNode warehouseEmployee = objectMapper.readTree(mockMvc.perform(get("/api/employees/NV004"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertEquals("NHAN_VIEN_KHO", warehouseEmployee.get("role").asText());
+
+        Map<String, Object> updatePayload = Map.of(
+                "fullName", warehouseEmployee.get("fullName").asText(),
+                "phone", warehouseEmployee.get("phone").asText(),
+                "username", warehouseEmployee.get("username").asText(),
+                "role", "NHAN_VIEN_KHO",
+                "active", warehouseEmployee.get("active").asInt()
+        );
+        JsonNode updated = objectMapper.readTree(mockMvc.perform(put("/api/employees/NV004")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(updatePayload)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString());
+        assertEquals("NHAN_VIEN_KHO", updated.get("role").asText());
+    }
 }

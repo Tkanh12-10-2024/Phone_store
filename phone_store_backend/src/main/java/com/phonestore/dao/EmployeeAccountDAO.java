@@ -10,6 +10,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.Types;
+import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -93,20 +95,30 @@ public class EmployeeAccountDAO {
         kiemTraMaNhanVienChuaTonTai(id);
         kiemTraTenDangNhapChuaTonTai(username, null);
 
-        jdbcTemplate.update(
-                """
-                INSERT INTO nhan_vien (
-                    ma_nhan_vien, ho_ten, so_dien_thoai,
-                    chuc_vu, trang_thai
-                )
-                VALUES (?, ?, ?, ?, ?)
-                """,
+        List<String> employeeColumns = new ArrayList<>(List.of(
+                "ma_nhan_vien", "ho_ten", "so_dien_thoai", "chuc_vu", "trang_thai"
+        ));
+        List<Object> employeeValues = new ArrayList<>(List.of(
                 id,
                 fullName,
                 phone,
                 tenChucVu(role),
                 giaTriTrangThaiNhanVien(true)
-        );
+        ));
+        if (nhanVienCoCot("ten_dang_nhap")) {
+            employeeColumns.add("ten_dang_nhap");
+            employeeValues.add(username);
+        }
+        if (nhanVienCoCot("mat_khau")) {
+            employeeColumns.add("mat_khau");
+            employeeValues.add(password);
+        }
+        String employeeInsert = "INSERT INTO nhan_vien ("
+                + String.join(", ", employeeColumns)
+                + ") VALUES ("
+                + String.join(", ", employeeColumns.stream().map(column -> "?").toList())
+                + ")";
+        jdbcTemplate.update(employeeInsert, employeeValues.toArray());
 
         jdbcTemplate.update(
                 """
@@ -231,6 +243,24 @@ public class EmployeeAccountDAO {
         return active ? "Dang_lam_viec" : "Da_nghi_viec";
     }
 
+    private boolean nhanVienCoCot(String columnName) {
+        return Boolean.TRUE.equals(jdbcTemplate.execute(
+                (ConnectionCallback<Boolean>) connection -> {
+                    try (ResultSet columns = connection.getMetaData().getColumns(
+                            connection.getCatalog(), null, "%", columnName
+                    )) {
+                        while (columns.next()) {
+                            if ("nhan_vien".equalsIgnoreCase(columns.getString("TABLE_NAME"))
+                                    && columnName.equalsIgnoreCase(columns.getString("COLUMN_NAME"))) {
+                                return true;
+                            }
+                        }
+                    }
+                    return false;
+                }
+        ));
+    }
+
     private EmployeeAccountResponse taoResponse(
             String id,
             String fullName,
@@ -250,64 +280,80 @@ public class EmployeeAccountDAO {
     }
 
     private String hienThiRole(String databaseRole) {
-        String normalized = databaseRole.toLowerCase(Locale.ROOT);
-        if (normalized.contains("quan") || normalized.contains("quản")
-                || normalized.contains("admin")) {
-            return "QUAN_LY";
-        }
-        if (normalized.contains("banhang") || normalized.contains("bán hàng")) {
-            return "NHAN_VIEN";
-        }
-        return databaseRole;
+        String role = maHoaRole(databaseRole);
+        return role == null ? databaseRole : role;
     }
 
     private int timMaVaiTro(String role) {
-        List<Integer> ids;
-        if ("QUAN_LY".equals(role)) {
-            ids = jdbcTemplate.query(
-                    """
-                    SELECT ma_vai_tro
-                    FROM vai_tro
-                    WHERE LOWER(REPLACE(ten_vai_tro, ' ', '')) IN (?, ?)
-                    ORDER BY ma_vai_tro
-                    """,
-                    (rs, rowNum) -> rs.getInt("ma_vai_tro"),
-                    "quanly",
-                    "quảnlý"
-            );
-        } else {
-            ids = jdbcTemplate.query(
-                    """
-                    SELECT ma_vai_tro
-                    FROM vai_tro
-                    WHERE LOWER(REPLACE(ten_vai_tro, ' ', '')) IN (?, ?)
-                    ORDER BY ma_vai_tro
-                    """,
-                    (rs, rowNum) -> rs.getInt("ma_vai_tro"),
-                    "nhanvienbanhang",
-                    "nhânviênbánhàng"
-            );
-        }
-
-        if (ids.isEmpty()) {
+        Integer roleId = jdbcTemplate.query(
+                "SELECT ma_vai_tro, ten_vai_tro FROM vai_tro ORDER BY ma_vai_tro",
+                rs -> {
+                    while (rs.next()) {
+                        if (role.equals(maHoaRole(rs.getString("ten_vai_tro")))) {
+                            return rs.getInt("ma_vai_tro");
+                        }
+                    }
+                    return null;
+                }
+        );
+        if (roleId == null) {
             throw new IllegalStateException("Cơ sở dữ liệu chưa khai báo vai trò nhân viên phù hợp.");
         }
-        return ids.get(0);
+        return roleId;
     }
 
     private String tenChucVu(String role) {
-        return "QUAN_LY".equals(role) ? "Quản lý cửa hàng" : "Nhân viên bán hàng";
+        return switch (role) {
+            case "ADMIN" -> "Quản trị viên";
+            case "QUAN_LY" -> "Quản lý cửa hàng";
+            case "NHAN_VIEN_KHO" -> "Nhân viên kho";
+            case "KY_THUAT_VIEN" -> "Kỹ thuật viên";
+            default -> "Nhân viên bán hàng";
+        };
     }
 
     private String chuanHoaRole(String role) {
         if (role == null) {
             throw new EmployeeValidationException("Chức vụ không hợp lệ.");
         }
-        String normalized = role.trim().toUpperCase(Locale.ROOT);
-        if (!"QUAN_LY".equals(normalized) && !"NHAN_VIEN".equals(normalized)) {
+        String normalized = maHoaRole(role);
+        if (normalized == null) {
             throw new EmployeeValidationException("Chức vụ không hợp lệ.");
         }
         return normalized;
+    }
+
+    private String maHoaRole(String role) {
+        if (role == null || role.isBlank()) {
+            return null;
+        }
+        String normalized = Normalizer.normalize(
+                        role.trim().toLowerCase(Locale.ROOT),
+                        Normalizer.Form.NFD
+                )
+                .replaceAll("\\p{M}+", "")
+                .replace("đ", "d")
+                .replaceAll("[^a-z0-9]", "");
+
+        if (normalized.startsWith("admin") || normalized.startsWith("quantrivien")) {
+            return "ADMIN";
+        }
+        if (normalized.startsWith("quanly") || normalized.startsWith("manager")) {
+            return "QUAN_LY";
+        }
+        if (normalized.contains("nhanvienkho") || normalized.contains("warehouse")) {
+            return "NHAN_VIEN_KHO";
+        }
+        if (normalized.contains("kythuatvien") || normalized.contains("technician")) {
+            return "KY_THUAT_VIEN";
+        }
+        if (normalized.contains("nhanvienbanhang")
+                || normalized.equals("nhanvien")
+                || normalized.equals("banhang")
+                || normalized.equals("sales")) {
+            return "NHAN_VIEN";
+        }
+        return null;
     }
 
     private String batBuoc(String value, String tenTruong) {
