@@ -3,10 +3,13 @@ package com.phonestore.dao;
 import com.phonestore.dto.employee.EmployeeAccountRequest;
 import com.phonestore.dto.employee.EmployeeAccountResponse;
 import com.phonestore.dto.employee.EmployeeValidationException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.ResultSet;
+import java.sql.Types;
 import java.util.List;
 import java.util.Locale;
 import java.util.NoSuchElementException;
@@ -14,6 +17,7 @@ import java.util.NoSuchElementException;
 @Repository
 public class EmployeeAccountDAO {
 
+    // The employee status column is numeric in some MySQL schemas and enum-like in others.
     private static final String SELECT_EMPLOYEES = """
             SELECT nv.ma_nhan_vien,
                    nv.ho_ten,
@@ -21,7 +25,7 @@ public class EmployeeAccountDAO {
                    tk.ten_dang_nhap,
                    vt.ten_vai_tro,
                    CASE
-                       WHEN nv.trang_thai = 'Dang_lam_viec'
+                       WHEN LOWER(CONCAT(nv.trang_thai, '')) IN ('1', 'true', 'dang_lam_viec')
                         AND tk.trang_thai = 'Hoat_dong' THEN 1
                        ELSE 0
                    END AS active
@@ -95,12 +99,13 @@ public class EmployeeAccountDAO {
                     ma_nhan_vien, ho_ten, so_dien_thoai,
                     chuc_vu, trang_thai
                 )
-                VALUES (?, ?, ?, ?, 'Dang_lam_viec')
+                VALUES (?, ?, ?, ?, ?)
                 """,
                 id,
                 fullName,
                 phone,
-                tenChucVu(role)
+                tenChucVu(role),
+                giaTriTrangThaiNhanVien(true)
         );
 
         jdbcTemplate.update(
@@ -135,6 +140,7 @@ public class EmployeeAccountDAO {
         if (active != 0 && active != 1) {
             throw new EmployeeValidationException("Trạng thái tài khoản không hợp lệ.");
         }
+        Object employeeStatus = giaTriTrangThaiNhanVien(active == 1);
 
         timTheoMa(id);
         kiemTraTenDangNhapChuaTonTai(username, id);
@@ -149,7 +155,7 @@ public class EmployeeAccountDAO {
                 fullName,
                 phone,
                 tenChucVu(role),
-                active == 1 ? "Dang_lam_viec" : "Da_nghi_viec",
+                employeeStatus,
                 id
         );
 
@@ -192,9 +198,37 @@ public class EmployeeAccountDAO {
                 id
         );
         jdbcTemplate.update(
-                "UPDATE nhan_vien SET trang_thai = 'Da_nghi_viec' WHERE ma_nhan_vien = ?",
+                "UPDATE nhan_vien SET trang_thai = ? WHERE ma_nhan_vien = ?",
+                giaTriTrangThaiNhanVien(false),
                 id
         );
+    }
+
+    // Chọn giá trị trạng thái đúng với kiểu cột trong schema đang kết nối.
+    private Object giaTriTrangThaiNhanVien(boolean active) {
+        boolean numericStatus = Boolean.TRUE.equals(jdbcTemplate.execute(
+                (ConnectionCallback<Boolean>) connection -> {
+                    try (ResultSet columns = connection.getMetaData().getColumns(
+                            connection.getCatalog(), null, "%", "%"
+                    )) {
+                        while (columns.next()) {
+                            if ("nhan_vien".equalsIgnoreCase(columns.getString("TABLE_NAME"))
+                                    && "trang_thai".equalsIgnoreCase(columns.getString("COLUMN_NAME"))) {
+                                return switch (columns.getInt("DATA_TYPE")) {
+                                    case Types.BIT, Types.TINYINT, Types.SMALLINT, Types.INTEGER,
+                                         Types.BIGINT, Types.NUMERIC, Types.DECIMAL -> true;
+                                    default -> false;
+                                };
+                            }
+                        }
+                    }
+                    throw new IllegalStateException("Không tìm thấy cột nhan_vien.trang_thai.");
+                }
+        ));
+        if (numericStatus) {
+            return active ? 1 : 0;
+        }
+        return active ? "Dang_lam_viec" : "Da_nghi_viec";
     }
 
     private EmployeeAccountResponse taoResponse(

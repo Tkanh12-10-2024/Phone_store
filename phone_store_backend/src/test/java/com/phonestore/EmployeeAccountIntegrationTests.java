@@ -49,7 +49,19 @@ class EmployeeAccountIntegrationTests {
                 .andReturn().getResponse().getContentAsString());
         assertEquals("NV_POS_TEST", created.get("id").asText());
         assertEquals("NHAN_VIEN", created.get("role").asText());
+        assertEquals(1, created.get("active").asInt());
         assertFalse(created.has("password"));
+
+        JsonNode posEmployeesAfterCreate = objectMapper.readTree(
+                mockMvc.perform(get("/api/pos/employees"))
+                        .andExpect(status().isOk())
+                        .andReturn().getResponse().getContentAsString()
+        );
+        boolean cashierIsSelectable = false;
+        for (JsonNode employee : posEmployeesAfterCreate) {
+            cashierIsSelectable |= "NV_POS_TEST".equals(employee.get("maNhanVien").asText());
+        }
+        assertTrue(cashierIsSelectable);
 
         JsonNode edited = objectMapper.readTree(mockMvc.perform(put("/api/employees/NV_POS_TEST")
                         .contentType(MediaType.APPLICATION_JSON)

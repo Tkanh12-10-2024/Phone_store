@@ -22,7 +22,7 @@ public class PosEmployeeDAO {
                 SELECT nv.ma_nhan_vien, nv.ho_ten
                 FROM nhan_vien nv
                 JOIN tai_khoan tk ON tk.ma_nhan_vien = nv.ma_nhan_vien
-                WHERE nv.trang_thai = 'Dang_lam_viec'
+                WHERE LOWER(CONCAT(nv.trang_thai, '')) IN ('1', 'true', 'dang_lam_viec')
                   AND tk.trang_thai = 'Hoat_dong'
                 ORDER BY nv.ho_ten, nv.ma_nhan_vien
                 """,
@@ -47,7 +47,7 @@ public class PosEmployeeDAO {
                 FROM nhan_vien nv
                 JOIN tai_khoan tk ON tk.ma_nhan_vien = nv.ma_nhan_vien
                 WHERE nv.ma_nhan_vien = ?
-                  AND nv.trang_thai = 'Dang_lam_viec'
+                  AND LOWER(CONCAT(nv.trang_thai, '')) IN ('1', 'true', 'dang_lam_viec')
                   AND tk.trang_thai = 'Hoat_dong'
                 """;
 

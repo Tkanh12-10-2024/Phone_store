@@ -27,8 +27,10 @@
         pendingDelete: null
     };
 
+    // Rút gọn thao tác lấy phần tử HTML theo id.
     const $ = (id) => document.getElementById(id);
 
+    // Chuyển ký tự đặc biệt thành HTML an toàn trước khi ghép dữ liệu vào giao diện.
     function escapeHtml(str) {
         if (str === null || str === undefined) return '';
         return String(str)
@@ -39,10 +41,12 @@
             .replace(/'/g, '&#39;');
     }
 
+    // Định dạng số tiền theo đơn vị đồng Việt Nam.
     function formatVnd(value) {
         return Number(value || 0).toLocaleString('vi-VN') + ' đ';
     }
 
+    // Chuyển đường dẫn ảnh tương đối thành URL đầy đủ; dùng ảnh mặc định nếu thiếu.
     function resolveImageUrl(path) {
         if (!path || !String(path).trim()) return FALLBACK_SVG;
         const clean = String(path).trim();
@@ -51,6 +55,7 @@
         return `${BACKEND_ORIGIN}/${clean}`;
     }
 
+    // Gửi request đến backend, đọc JSON và báo lỗi khi HTTP trả về trạng thái thất bại.
     async function apiRequest(path, options = {}) {
         const isFormData = options.body instanceof FormData;
         const headers = isFormData
@@ -74,6 +79,7 @@
         return data;
     }
 
+    // Hiển thị thông báo thành công hoặc lỗi tạm thời trên trang quản lý sản phẩm.
     function showLiveStatus(message, isError = false) {
         const el = $('productLiveStatus');
         el.textContent = message;
@@ -85,6 +91,7 @@
         showLiveStatus._timer = setTimeout(() => el.classList.add('hidden'), 6000);
     }
 
+    // Hiện hoặc ẩn thông báo lỗi gắn với một biểu mẫu cụ thể.
     function showBoxError(elementId, message) {
         const el = $(elementId);
         if (!message) {
@@ -96,6 +103,7 @@
         el.classList.remove('hidden');
     }
 
+    // Chuyển tab giữa sản phẩm, danh mục và thương hiệu.
     function switchTab(tabName) {
         state.activeTab = tabName;
         document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -109,6 +117,7 @@
         $('tabBrands').classList.toggle('hidden', tabName !== 'brands');
     }
 
+    // Bật chế độ bảng; hiện tại giao diện chỉ hỗ trợ kiểu hiển thị này.
     function setViewMode(mode) {
         state.viewMode = 'table';
         $('productTableWrapper').classList.remove('hidden');
@@ -116,11 +125,13 @@
             'px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white transition flex items-center gap-1.5';
     }
 
+    // Tải các dữ liệu ban đầu cần cho trang quản lý.
     async function loadAllData() {
         await Promise.all([loadFilterOptions(), loadCategories(), loadBrands()]);
         await loadProducts();
     }
 
+    // Lấy danh sách hãng, danh mục và thông số để điền vào các bộ lọc.
     async function loadFilterOptions() {
         try {
             const opts = await apiRequest('/products/filters');
@@ -165,6 +176,7 @@
         }
     }
 
+    // Tạo query string từ những bộ lọc sản phẩm đang được chọn.
     function buildProductFilterQuery() {
         const params = new URLSearchParams();
         const mappings = [
@@ -186,6 +198,7 @@
         return qs ? `?${qs}` : '';
     }
 
+    // Tải sản phẩm theo bộ lọc hiện tại rồi cập nhật bảng và các chỉ số.
     async function loadProducts() {
         try {
             const list = await apiRequest(`/products${buildProductFilterQuery()}`);
@@ -199,6 +212,7 @@
         }
     }
 
+    // Tải danh mục, áp dụng từ khóa tìm kiếm và vẽ lại bảng danh mục.
     async function loadCategories() {
         try {
             const kw = $('catSearchInput').value.trim();
@@ -212,6 +226,7 @@
         }
     }
 
+    // Tải thương hiệu, áp dụng từ khóa tìm kiếm và vẽ lại bảng thương hiệu.
     async function loadBrands() {
         try {
             const kw = $('brandSearchInput').value.trim();
@@ -225,6 +240,7 @@
         }
     }
 
+    // Cập nhật các thẻ thống kê từ dữ liệu sản phẩm, danh mục và thương hiệu.
     function updateKpiCards() {
         const total = state.products.length;
         const active = state.products.filter((p) => p.trangThai === 'Dang_kinh_doanh').length;
@@ -236,6 +252,7 @@
         $('resultCountLabel').textContent = `Hiển thị: ${total} sản phẩm`;
     }
 
+    // Dựng các hàng sản phẩm cùng thông tin, trạng thái và nút thao tác.
     function renderProducts() {
         const tbody = $('productsTableBody');
 
@@ -316,6 +333,7 @@
         }).join('');
     }
 
+    // Dựng bảng danh mục và các nút sửa, xóa.
     function renderCategories() {
         const tbody = $('categoriesTableBody');
         if (!state.categories.length) {
@@ -340,6 +358,7 @@
         `).join('');
     }
 
+    // Dựng bảng thương hiệu và các nút sửa, xóa.
     function renderBrands() {
         const tbody = $('brandsTableBody');
         if (!state.brands.length) {
@@ -365,6 +384,7 @@
         `).join('');
     }
 
+    // Tạo một hàng nhập biến thể gồm SKU, màu sắc, RAM/ROM và giá.
     function addVariantRow(preset = {}) {
         const tr = document.createElement('tr');
         tr.className = 'variant-row';
@@ -413,6 +433,7 @@
         $('variantRowsBody').appendChild(tr);
     }
 
+    // Hiển thị ảnh trong thư viện và cho phép chọn ảnh chính hoặc gỡ ảnh khỏi biểu mẫu.
     function renderGalleryPreviews() {
         const container = $('galleryPreviewList');
         if (!state.galleryUrls.length) {
@@ -441,6 +462,7 @@
         }).join('');
     }
 
+    // Khởi tạo biểu mẫu thêm sản phẩm mới, gồm ít nhất một hàng biến thể.
     function openCreateProductModal() {
         state.editingProductId = null;
         state.galleryUrls = [];
@@ -463,6 +485,7 @@
         $('productModal').showModal();
     }
 
+    // Lấy chi tiết sản phẩm từ backend và điền dữ liệu vào biểu mẫu chỉnh sửa.
     async function openEditProductModal(maSanPham) {
         try {
             const p = await apiRequest(`/products/${encodeURIComponent(maSanPham)}`);
@@ -509,6 +532,7 @@
         }
     }
 
+    // Bật/tắt kiểm tra bắt buộc cho các trường biến thể theo chế độ thêm hay sửa.
     function toggleVariantInputsRequired(isCreateMode) {
         $('variantRowsBody').querySelectorAll('input').forEach((inp) => {
             if (inp.classList.contains('v-color') || inp.classList.contains('v-ram') ||
@@ -521,6 +545,7 @@
         });
     }
 
+    // Tải các ảnh người dùng chọn lên backend rồi thêm URL vào thư viện ảnh.
     async function handleUploadSelectedFiles(fileList) {
         if (!fileList || !fileList.length) return;
         const formData = new FormData();
@@ -556,6 +581,7 @@
         }
     }
 
+    // Gửi biểu mẫu tạo sản phẩm kèm biến thể hoặc cập nhật một sản phẩm hiện có.
     async function handleProductSubmit(e) {
         e.preventDefault();
         showBoxError('productFormError', '');
@@ -619,6 +645,7 @@
         }
     }
 
+    // Lấy và hiển thị thông tin chi tiết, ảnh, thông số và các biến thể cùng dòng.
     async function openProductDetailModal(maSanPham) {
         try {
             const p = await apiRequest(`/products/${encodeURIComponent(maSanPham)}`);
@@ -698,6 +725,7 @@
         }
     }
 
+    // Đổi trạng thái kinh doanh của sản phẩm rồi làm mới danh sách liên quan.
     async function toggleProductStatus(maSanPham, currentStatus) {
         const nextStatus = currentStatus === 'Dang_kinh_doanh' ? 'Ngung_kinh_doanh' : 'Dang_kinh_doanh';
         try {
@@ -715,6 +743,7 @@
         }
     }
 
+    // Ghi nhớ đối tượng cần xóa và mở hộp thoại xác nhận tương ứng.
     function openDeleteConfirm(type, id, name) {
         state.pendingDelete = { type, id };
         if (type === 'product') {
@@ -733,6 +762,7 @@
         $('confirmDeleteModal').showModal();
     }
 
+    // Gửi yêu cầu xóa đã xác nhận cho sản phẩm, danh mục hoặc thương hiệu.
     async function executeConfirmedDelete() {
         if (!state.pendingDelete) return;
         const { type, id } = state.pendingDelete;
@@ -756,6 +786,7 @@
         }
     }
 
+    // Mở biểu mẫu thêm mới hoặc chỉnh sửa danh mục.
     function openCategoryModal(cat = null) {
         state.editingCategoryId = cat ? cat.maDanhMuc : null;
         showBoxError('categoryFormError', '');
@@ -765,6 +796,7 @@
         $('categoryModal').showModal();
     }
 
+    // Kiểm tra biểu mẫu danh mục rồi gọi API thêm mới hoặc cập nhật.
     async function handleCategorySubmit(e) {
         e.preventDefault();
         showBoxError('categoryFormError', '');
@@ -793,6 +825,7 @@
         }
     }
 
+    // Mở biểu mẫu thêm mới hoặc chỉnh sửa thương hiệu.
     function openBrandModal(brand = null) {
         state.editingBrandId = brand ? brand.maThuongHieu : null;
         showBoxError('brandFormError', '');
@@ -803,6 +836,7 @@
         $('brandModal').showModal();
     }
 
+    // Kiểm tra biểu mẫu thương hiệu rồi gọi API thêm mới hoặc cập nhật.
     async function handleBrandSubmit(e) {
         e.preventDefault();
         showBoxError('brandFormError', '');
@@ -832,6 +866,7 @@
         }
     }
 
+    // Gắn các sự kiện nút, biểu mẫu và bảng sau khi trang được tải.
     function bindEvents() {
         document.querySelectorAll('.tab-btn').forEach((btn) => {
             btn.addEventListener('click', () => switchTab(btn.dataset.tab));

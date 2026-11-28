@@ -2,60 +2,6 @@
 // IMPORT & SUPPLIER MANAGEMENT (UC 2.5.1 & UC 2.5.2) - NHÓM 05
 // ========================================================================
 
-// Dữ liệu dự phòng mẫu chuẩn khi chưa chạy Backend Spring Boot
-const MOCK_SUPPLIERS = [
-    { maNhaCungCap: 'NCC01', tenNhaCungCap: 'Công ty Cổ phần Bán lẻ Kỹ thuật số FPT (Synnex FPT)', soDienThoai: '02473006666', email: 'contact@synnexfpt.com.vn', diaChi: 'Tòa nhà FPT, Phố Duy Tân, Cầu Giấy, Hà Nội', maSoThue: '0101778161', congNo: 25000000, trangThai: 'Dang_hop_tac' },
-    { maNhaCungCap: 'NCC02', tenNhaCungCap: 'Công ty Cổ phần Thế Giới Số (Digiworld Corporation)', soDienThoai: '02839290059', email: 'info@dgw.com.vn', diaChi: '195 Nguyễn Thái Bình, P. Nguyễn Thái Bình, Q.1, TP.HCM', maSoThue: '0302861742', congNo: 0, trangThai: 'Dang_hop_tac' },
-    { maNhaCungCap: 'NCC03', tenNhaCungCap: 'Công ty TNHH Phân phối Synnex FPT miền Nam', soDienThoai: '02873008888', email: 'contact.hcm@synnexfpt.com', diaChi: 'Khu Công Nghệ Cao, TP. Thủ Đức, TP.HCM', maSoThue: '0301479821', congNo: 12000000, trangThai: 'Dang_hop_tac' },
-    { maNhaCungCap: 'NCC04', tenNhaCungCap: 'Tổng công ty Cổ phần Bưu chính Viettel (Viettel Commerce)', soDienThoai: '02462777888', email: 'kinhdoanh@viettel.vn', diaChi: 'Tòa nhà Viettel, Số 1 Giang Văn Minh, Ba Đình, Hà Nội', maSoThue: '0104093672', congNo: 0, trangThai: 'Dang_hop_tac' }
-];
-
-const MOCK_PRODUCTS = [
-    { maSanPham: 'SP_IP15PM_256', tenSanPham: 'iPhone 15 Pro Max 256GB Titan Tự Nhiên', giaNhapThamKhao: 26500000, giaBan: 29990000, soLuongTon: 5 },
-    { maSanPham: 'SP_IP15PM_512', tenSanPham: 'iPhone 15 Pro Max 512GB Titan Xanh', giaNhapThamKhao: 31500000, giaBan: 35490000, soLuongTon: 2 },
-    { maSanPham: 'SP_IP15_128', tenSanPham: 'iPhone 15 128GB Hồng Pastel', giaNhapThamKhao: 17200000, giaBan: 19490000, soLuongTon: 1 },
-    { maSanPham: 'SP_SS_S24U_256', tenSanPham: 'Samsung Galaxy S24 Ultra 256GB Xám Titan', giaNhapThamKhao: 24000000, giaBan: 27990000, soLuongTon: 4 },
-    { maSanPham: 'SP_SS_S24_256', tenSanPham: 'Samsung Galaxy S24 256GB Vàng Amber', giaNhapThamKhao: 15500000, giaBan: 17990000, soLuongTon: 0 },
-    { maSanPham: 'SP_OPPO_R11_256', tenSanPham: 'OPPO Reno11 5G 256GB Xanh Sóng Biển', giaNhapThamKhao: 8200000, giaBan: 9990000, soLuongTon: 6 },
-    { maSanPham: 'SP_XM_14U_512', tenSanPham: 'Xiaomi 14 Ultra 512GB Đen Nhiếp Ảnh', giaNhapThamKhao: 26000000, giaBan: 29990000, soLuongTon: 1 }
-];
-
-const MOCK_ORDERS = [
-    {
-        maPhieuNhap: 'PN20261110_01',
-        maNhaCungCap: 'NCC01',
-        maNhanVien: 'NV001',
-        ngayNhap: '2026-11-10T09:30:00',
-        tongTien: 132500000,
-        daThanhToan: 132500000,
-        congNoConLai: 0,
-        trangThai: 'Hoan_thanh',
-        ghiChu: 'Nhập lô iPhone 15 Pro Max đợt 1 tháng 11'
-    },
-    {
-        maPhieuNhap: 'PN20261112_02',
-        maNhaCungCap: 'NCC02',
-        maNhanVien: 'NV001',
-        ngayNhap: '2026-11-12T14:15:00',
-        tongTien: 96000000,
-        daThanhToan: 71000000,
-        congNoConLai: 25000000,
-        trangThai: 'Hoan_thanh',
-        ghiChu: 'Nhập bổ sung Samsung S24 Ultra từ Digiworld'
-    },
-    {
-        maPhieuNhap: 'PN20261113_03',
-        maNhaCungCap: 'NCC04',
-        maNhanVien: 'NV001',
-        ngayNhap: '2026-11-13T08:45:00',
-        tongTien: 49200000,
-        daThanhToan: 49200000,
-        congNoConLai: 0,
-        trangThai: 'Hoan_thanh',
-        ghiChu: 'Nhập OPPO Reno11 và Xiaomi 14 Ultra'
-    }
-];
-
 let globalSuppliers = [];
 let globalProducts = [];
 let globalOrders = [];
@@ -97,17 +43,20 @@ function applyTabFromQuery() {
 
 // Nạp dữ liệu ban đầu
 async function loadInitialData() {
-    // 1. Tải nhà cung cấp
-    const supData = await fetchAPI('/suppliers');
-    globalSuppliers = (supData && Array.isArray(supData) && supData.length > 0) ? supData : [...MOCK_SUPPLIERS];
+    const [supData, prodData, orderData] = await Promise.all([
+        fetchAPI('/suppliers'),
+        fetchAPI('/inventory/products'),
+        fetchAPI('/purchase-orders')
+    ]);
 
-    // 2. Tải sản phẩm
-    const prodData = await fetchAPI('/inventory/products');
-    globalProducts = (prodData && Array.isArray(prodData) && prodData.length > 0) ? prodData : [...MOCK_PRODUCTS];
+    if (!Array.isArray(supData) || !Array.isArray(prodData) || !Array.isArray(orderData)) {
+        alert('Không thể tải dữ liệu nhập hàng từ máy chủ. Vui lòng kiểm tra backend rồi tải lại trang.');
+        return;
+    }
 
-    // 3. Tải phiếu nhập
-    const orderData = await fetchAPI('/purchase-orders');
-    globalOrders = (orderData && Array.isArray(orderData) && orderData.length > 0) ? orderData : [...MOCK_ORDERS];
+    globalSuppliers = supData;
+    globalProducts = prodData;
+    globalOrders = orderData;
 
     renderOrdersTable(globalOrders);
     renderSuppliersTable(globalSuppliers);
@@ -438,48 +387,19 @@ async function submitCreatePurchaseOrder() {
         items: items
     };
 
-    // Gọi API Backend
     const res = await fetchAPI('/purchase-orders', {
         method: 'POST',
         body: JSON.stringify(payload)
     });
 
-    if (res) {
-        alert('Lập phiếu nhập kho thành công và đã cập nhật tồn kho!');
-        closeCreateOrderModal();
-        await loadInitialData();
-    } else {
-        // Fallback lưu local mock nếu backend chưa chạy
-        const tongTien = items.reduce((sum, it) => sum + it.soLuong * it.donGiaNhap, 0);
-        const newOrder = {
-            maPhieuNhap: code,
-            maNhaCungCap: supId,
-            maNhanVien: 'NV001',
-            ngayNhap: new Date().toISOString(),
-            tongTien: tongTien,
-            daThanhToan: paid,
-            congNoConLai: Math.max(0, tongTien - paid),
-            trangThai: 'Hoan_thanh',
-            ghiChu: note
-        };
-        globalOrders.unshift(newOrder);
-
-        // Cập nhật công nợ NCC
-        const s = globalSuppliers.find(x => x.maNhaCungCap === supId);
-        if (s) s.congNo = (s.congNo || 0) + (tongTien - paid);
-
-        // Tăng tồn kho
-        items.forEach(it => {
-            const p = globalProducts.find(x => x.maSanPham === it.maSanPham);
-            if (p) p.soLuongTon = (p.soLuongTon || 0) + it.soLuong;
-        });
-
-        alert('Lập phiếu nhập thành công (Dữ liệu đã cập nhật trên giao diện)!');
-        closeCreateOrderModal();
-        renderOrdersTable(globalOrders);
-        renderSuppliersTable(globalSuppliers);
-        updateStats();
+    if (!res || res.maPhieuNhap !== code) {
+        alert('Không lưu được phiếu nhập vào máy chủ. Tồn kho chưa được cập nhật; vui lòng kiểm tra thông tin và thử lại.');
+        return;
     }
+
+    alert('Lập phiếu nhập thành công và đã cập nhật tồn kho!');
+    closeCreateOrderModal();
+    await loadInitialData();
 }
 
 // ========================================================================
@@ -488,24 +408,14 @@ async function submitCreatePurchaseOrder() {
 async function viewOrderDetail(maPhieuNhap) {
     const detailData = await fetchAPI(`/purchase-orders/${maPhieuNhap}`);
 
-    let po, sup, items;
-    if (detailData && detailData.purchaseOrder) {
-        po = detailData.purchaseOrder;
-        sup = detailData.supplier;
-        items = detailData.items;
-    } else {
-        // Mock fallback
-        po = globalOrders.find(o => o.maPhieuNhap === maPhieuNhap);
-        sup = globalSuppliers.find(s => s.maNhaCungCap === po?.maNhaCungCap);
-        items = [
-            {
-                detail: { maSanPham: 'SP_IP15PM_256', soLuong: 5, donGiaNhap: 26500000, thanhTien: 132500000 },
-                tenSanPham: 'iPhone 15 Pro Max 256GB Titan Tự Nhiên',
-                imeis: ['354928110293841', '354928110293842', '354928110293843', '354928110293844', '354928110293845']
-            }
-        ];
+    if (!detailData || !detailData.purchaseOrder) {
+        alert('Không thể tải chi tiết phiếu nhập từ máy chủ.');
+        return;
     }
 
+    const po = detailData.purchaseOrder;
+    const sup = detailData.supplier;
+    const items = detailData.items;
     if (!po) return;
 
     document.getElementById('viewOrderTitle').innerText = 'Chi Tiết Phiếu Nhập: ' + po.maPhieuNhap;

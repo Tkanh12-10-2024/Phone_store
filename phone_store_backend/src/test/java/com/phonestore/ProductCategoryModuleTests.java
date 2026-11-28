@@ -31,6 +31,24 @@ class ProductCategoryModuleTests {
     private ObjectMapper objectMapper;
 
     @Test
+    void inventoryProductListRouteReturnsTheProductCatalog() throws Exception {
+        MvcResult productsResult = mockMvc.perform(get("/api/products"))
+                .andExpect(status().isOk())
+                .andReturn();
+        MvcResult inventoryProductsResult = mockMvc.perform(get("/api/inventory/products"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode products = objectMapper.readTree(
+                productsResult.getResponse().getContentAsString(StandardCharsets.UTF_8)
+        );
+        JsonNode inventoryProducts = objectMapper.readTree(
+                inventoryProductsResult.getResponse().getContentAsString(StandardCharsets.UTF_8)
+        );
+        assertEquals(products, inventoryProducts);
+    }
+
+    @Test
     void filterOptionsAndAutomaticSkuCreation() throws Exception {
         MvcResult filtersRes = mockMvc.perform(get("/api/products/filters"))
                 .andExpect(status().isOk())

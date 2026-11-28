@@ -24,6 +24,7 @@ import java.util.NoSuchElementException;
 
 @RestController
 @RequestMapping("/api")
+// Nhận yêu cầu quản lý sản phẩm, danh mục và thương hiệu rồi chuyển cho DAO/service.
 public class ProductManagementController {
 
     private static final Logger log = LoggerFactory.getLogger(ProductManagementController.class);
@@ -31,6 +32,7 @@ public class ProductManagementController {
     private final ProductManagementDAO productManagementDAO;
     private final ProductImageStorageService imageStorageService;
 
+    // Khởi tạo controller với lớp truy cập dữ liệu và dịch vụ lưu ảnh.
     public ProductManagementController(
             ProductManagementDAO productManagementDAO,
             ProductImageStorageService imageStorageService
@@ -39,7 +41,8 @@ public class ProductManagementController {
         this.imageStorageService = imageStorageService;
     }
 
-    @GetMapping("/products")
+    // Trả danh sách sản phẩm theo từ khóa, bộ lọc và thứ tự sắp xếp.
+    @GetMapping({"/products", "/inventory/products"})
     public ResponseEntity<?> layDanhSachSanPham(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String maThuongHieu,
@@ -65,6 +68,7 @@ public class ProductManagementController {
         }
     }
 
+    // Trả các giá trị có sẵn để giao diện tạo bộ lọc sản phẩm.
     @GetMapping("/products/filters")
     public ResponseEntity<?> layTuyChonBoLoc() {
         try {
@@ -75,6 +79,7 @@ public class ProductManagementController {
         }
     }
 
+    // Trả thông tin chi tiết của một sản phẩm, hoặc 404 nếu không tìm thấy.
     @GetMapping("/products/{id}")
     public ResponseEntity<?> layChiTietSanPham(@PathVariable String id) {
         try {
@@ -87,6 +92,7 @@ public class ProductManagementController {
         }
     }
 
+    // Tạo sản phẩm cùng các biến thể và trả về dữ liệu vừa tạo.
     @PostMapping("/products/with-variants")
     public ResponseEntity<?> taoSanPham(@RequestBody ProductRequest request) {
         try {
@@ -104,6 +110,7 @@ public class ProductManagementController {
         }
     }
 
+    // Cập nhật thông tin chung và biến thể của sản phẩm theo mã.
     @PutMapping("/products/{id}")
     public ResponseEntity<?> capNhatSanPham(
             @PathVariable String id,
@@ -125,6 +132,7 @@ public class ProductManagementController {
         }
     }
 
+    // Cập nhật riêng trạng thái kinh doanh của sản phẩm.
     @PutMapping("/products/{id}/status")
     public ResponseEntity<?> capNhatTrangThai(
             @PathVariable String id,
@@ -145,6 +153,7 @@ public class ProductManagementController {
         }
     }
 
+    // Xóa sản phẩm hoặc để DAO chuyển sang ngừng kinh doanh nếu có lịch sử.
     @DeleteMapping("/products/{id}")
     public ResponseEntity<?> xoaSanPham(@PathVariable String id) {
         try {
@@ -161,6 +170,7 @@ public class ProductManagementController {
         }
     }
 
+    // Lưu ảnh sản phẩm và trả về các URL để biểu mẫu sử dụng.
     @PostMapping(value = "/products/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> taiAnhSanPham(@RequestParam("files") List<MultipartFile> files) {
         try {
@@ -177,6 +187,7 @@ public class ProductManagementController {
         }
     }
 
+    // Lấy danh sách danh mục, có thể lọc bằng từ khóa.
     @GetMapping("/categories")
     public ResponseEntity<?> layDanhMuc(@RequestParam(required = false) String keyword) {
         try {
@@ -187,6 +198,7 @@ public class ProductManagementController {
         }
     }
 
+    // Tạo danh mục mới.
     @PostMapping("/categories")
     public ResponseEntity<?> taoDanhMuc(@RequestBody CategoryRequest request) {
         try {
@@ -203,6 +215,7 @@ public class ProductManagementController {
         }
     }
 
+    // Cập nhật danh mục theo mã.
     @PutMapping("/categories/{id}")
     public ResponseEntity<?> capNhatDanhMuc(
             @PathVariable int id,
@@ -223,6 +236,7 @@ public class ProductManagementController {
         }
     }
 
+    // Xóa danh mục nếu danh mục đó chưa được sản phẩm sử dụng.
     @DeleteMapping("/categories/{id}")
     public ResponseEntity<?> xoaDanhMuc(@PathVariable int id) {
         try {
@@ -238,6 +252,7 @@ public class ProductManagementController {
         }
     }
 
+    // Lấy danh sách thương hiệu, có thể lọc bằng từ khóa.
     @GetMapping("/brands")
     public ResponseEntity<?> layThuongHieu(@RequestParam(required = false) String keyword) {
         try {
@@ -248,6 +263,7 @@ public class ProductManagementController {
         }
     }
 
+    // Tạo thương hiệu mới.
     @PostMapping("/brands")
     public ResponseEntity<?> taoThuongHieu(@RequestBody BrandRequest request) {
         try {
@@ -264,6 +280,7 @@ public class ProductManagementController {
         }
     }
 
+    // Cập nhật thương hiệu theo mã.
     @PutMapping("/brands/{id}")
     public ResponseEntity<?> capNhatThuongHieu(
             @PathVariable int id,
@@ -284,6 +301,7 @@ public class ProductManagementController {
         }
     }
 
+    // Xóa thương hiệu nếu chưa được sản phẩm nào sử dụng.
     @DeleteMapping("/brands/{id}")
     public ResponseEntity<?> xoaThuongHieu(@PathVariable int id) {
         try {
@@ -299,6 +317,7 @@ public class ProductManagementController {
         }
     }
 
+    // Tạo JSON phản hồi dùng cho thao tác thành công.
     private Map<String, Object> success(String message) {
         Map<String, Object> body = new HashMap<>();
         body.put("success", true);
@@ -306,6 +325,7 @@ public class ProductManagementController {
         return body;
     }
 
+    // Tạo JSON phản hồi thống nhất khi một yêu cầu thất bại.
     private Map<String, Object> error(String message) {
         Map<String, Object> body = new HashMap<>();
         body.put("success", false);
